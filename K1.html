@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kids Arithmetic Learning</title>
+  <link rel="stylesheet" href="K.css" />
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+    .question-container { display: flex; justify-content: center; align-items: center; margin: 20px; flex-wrap: wrap; }
+    .question-container img { width: 200px; height: 200px; margin: 10px; }
+    .options button {
+      margin: 5px;
+      padding: 15px 25px;
+      font-size: 18px;
+      border-radius: 10px;
+      border: 2px solid #444;
+      cursor: pointer;
+    }
+    button#speak-btn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+    }
+    #result { font-size: 20px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <div class="top-info">
+    <div class="score-left">Score: <span id="score">0</span></div>
+    <div class="question-right">Question <span id="qnum">1</span> of <span id="total">5</span></div>
+  </div>
+
+  <h1>Kids Arithmetic Learning</h1>
+  <p id="instruction">Listen to the question and either click or speak the correct answer!</p>
+
+  <div class="question-container" id="question-container"></div>
+  <div class="options" id="options"></div>
+  <button id="speak-btn" onclick="startListening()">🎤 Speak Your Answer</button>
+  <p id="result"></p>
+
+  <script>
+    const questions = [
+      { num1: "2.png", operator: "plus.png", num2: "3.png", answer: "5", options: ["4", "5", "6"] },
+      { num1: "5.png", operator: "minus.png", num2: "3.png", answer: "2", options: ["3", "2", "4"] },
+      { num1: "3.png", operator: "plus.png", num2: "2.png", answer: "5", options: ["5", "4", "6"] },
+      { num1: "3.png", operator: "multiply.png", num2: "2.png", answer: "6", options: ["6", "5", "7"] },
+      { num1: "10.png", operator: "minus.png", num2: "7.png", answer: "3", options: ["3", "5", "7"] },
+      { num1: "6.png", operator: "plus.png", num2: "1.png", answer: "7", options: ["6", "7", "8"] },
+      { num1: "4.png", operator: "multiply.png", num2: "2.png", answer: "8", options: ["8", "6", "9"] },
+      { num1: "11.png", operator: "minus.png", num2: "2.png", answer: "9", options: ["7", "8", "9"] },
+      { num1: "3.png", operator: "multiply.png", num2: "0.png", answer: "0", options: ["3", "0", "1"] },
+      { num1: "9.png", operator: "plus.png", num2: "2.png", answer: "11", options: ["7", "9", "11"] },
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    window.onload = () => {
+      document.getElementById("total").textContent = questions.length;
+      loadQuestion();
+    };
+
+    function loadQuestion() {
+      const question = questions[currentQuestionIndex];
+      document.getElementById("qnum").textContent = currentQuestionIndex + 1;
+
+      const container = document.getElementById("question-container");
+      container.innerHTML = "";
+
+      const createImg = (src, alt) => {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = alt;
+        return img;
+      };
+
+      container.appendChild(createImg(question.num1, question.num1.replace(".png", "")));
+      container.appendChild(createImg(question.operator, question.operator.includes("plus") ? "plus" : (question.operator.includes("minus") ? "minus" : "multiply")));
+      container.appendChild(createImg(question.num2, question.num2.replace(".png", "")));
+      container.appendChild(createImg("equals.png", "="));
+
+      const optionsContainer = document.getElementById("options");
+      optionsContainer.innerHTML = "";
+      document.getElementById("result").textContent = "";
+
+      question.options.forEach(option => {
+        const button = document.createElement("button");
+        button.textContent = option;
+        button.onclick = () => handleAnswer(option);
+        optionsContainer.appendChild(button);
+      });
+
+      speakQuestion(question);
+    }
+
+    function speakQuestion(question) {
+      const num1 = question.num1.replace(".png", "");
+      const num2 = question.num2.replace(".png", "");
+      const operator = question.operator.includes("plus") ? "plus" : question.operator.includes("minus") ? "minus" : "times";
+      const text = `What is ${num1} ${operator} ${num2}? Choose from: ${question.options.join(", ")}`;
+      const speech = new SpeechSynthesisUtterance(text);
+      speech.lang = "en-US";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(speech);
+    }
+
+    function extractNumber(text) {
+      const numberWords = {
+        zero: 0, one: 1, two: 2, three: 3, four: 4,
+        five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+        ten: 10, eleven: 11, twelve: 12, thirteen: 13
+      };
+
+      text = text.toLowerCase().trim();
+
+      // Check for digits
+      const digitMatch = text.match(/\b\d+\b/);
+      if (digitMatch) return digitMatch[0];
+
+      // Check for number words
+      for (const word in numberWords) {
+        if (text.includes(word)) {
+          return numberWords[word].toString();
+        }
+      }
+
+      return text;
+    }
+
+    function handleAnswer(input) {
+      const question = questions[currentQuestionIndex];
+      const correctAnswer = question.answer;
+      const userAnswer = extractNumber(input);
+
+      const isCorrect = userAnswer === correctAnswer;
+      const feedback = isCorrect ? "Correct! Well done!" : `Wrong! The correct answer is ${correctAnswer}.`;
+
+      if (isCorrect) {
+        score++;
+        document.getElementById("score").textContent = score;
+      }
+
+      document.getElementById("result").textContent = feedback;
+
+      const feedbackSpeech = new SpeechSynthesisUtterance(feedback);
+      feedbackSpeech.lang = "en-US";
+      feedbackSpeech.onend = () => setTimeout(nextQuestion, 1000);
+      window.speechSynthesis.speak(feedbackSpeech);
+    }
+
+    function startListening() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Speech Recognition is not supported in this browser.");
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.start();
+
+      recognition.onresult = event => {
+        const spokenText = event.results[0][0].transcript;
+        document.getElementById("result").textContent = "You said: " + spokenText;
+        handleAnswer(spokenText);
+      };
+
+      recognition.onerror = event => {
+        document.getElementById("result").textContent = "Sorry, I couldn't hear you. Try again!";
+      };
+    }
+
+    function nextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex >= questions.length) {
+        const finalMessage = `Great job! You've finished all questions. Your score is ${score} out of ${questions.length}.`;
+        document.getElementById("question-container").innerHTML = "";
+        document.getElementById("options").innerHTML = "";
+        document.getElementById("result").textContent = finalMessage;
+        document.getElementById("speak-btn").style.display = "none";
+        document.getElementById("instruction").style.display = "none";
+
+        const endSpeech = new SpeechSynthesisUtterance(finalMessage);
+        endSpeech.lang = "en-US";
+        window.speechSynthesis.speak(endSpeech);
+        return;
+      }
+      loadQuestion();
+    }
+  </script>
+</body>
+</html>

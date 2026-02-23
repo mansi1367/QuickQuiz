@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Assistant - Quick Quiz</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <div class="container">
+        <div id="voice-assistant" class="flex-center flex-column">
+            <h1>Voice Assistant</h1>
+            <p>Say: <strong>"Play Game"</strong>, <strong>"Show High Scores"</strong>, or <strong>"Go Home"</strong></p>
+            <button class="btn" id="start-listening">Start Listening 🎤</button>
+            <p id="status">Click the button and speak...</p>
+            <a class="btn" href="index.html">Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        const startListeningBtn = document.getElementById("start-listening");
+        const statusText = document.getElementById("status");
+
+        
+        window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (window.SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = "en-US";
+
+            startListeningBtn.addEventListener("click", () => {
+                recognition.start();
+                statusText.innerText = "Listening... Speak now!";
+            });
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript.toLowerCase();
+                statusText.innerText = `You said: "${transcript}"`;
+
+                if (transcript.includes("play game")) {
+                    window.location.href = "game.html";
+                } else if (transcript.includes("show high scores")) {
+                    window.location.href = "highscores.html";
+                } else if (transcript.includes("go home")) {
+                    window.location.href = "index.html";
+                } else {
+                    statusText.innerText = "Command not recognized. Try again!";
+                }
+            };
+
+            recognition.onerror = (event) => {
+                statusText.innerText = "Error: " + event.error;
+            };
+
+        } else {
+            statusText.innerText = "Sorry, your browser does not support speech recognition.";
+            startListeningBtn.disabled = true;
+        }
+    </script>
+</body>
+</html>

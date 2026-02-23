@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kids Learning Module</title>
+  <style>
+    :root {
+      background-color: #ecf5ff;
+      font-size: 62.5%;
+    }
+  
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+  
+    body {
+      text-align: center;
+      padding: 2rem;
+      font-size: 1.6rem;
+      position: relative;
+    }
+  
+    h1 {
+      font-size: 5.4rem;
+      color: #56a5eb;
+      margin-bottom: 3rem;
+    }
+  
+    #instruction {
+      font-size: 2rem;
+      margin-bottom: 2rem;
+      color: #444;
+    }
+  
+    .top-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+  
+    .top-info .score-left,
+    .top-info .question-right {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #0074cc;
+      padding: 0.5rem 1rem;
+    }
+  
+    @media (max-width: 600px) {
+      .top-info {
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: center;
+      }
+    }
+  
+    .question-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 2rem 0;
+    }
+  
+    .question-container img {
+      width: 25rem; 
+      height: 25rem;
+      margin: 2rem; 
+    }
+  
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+  
+    .options button {
+      font-size: 2.4rem;
+      padding: 2rem 3rem;
+      width: 20rem;
+      margin: 1.5rem;
+      border: 0.1rem solid #56a5eb;
+      background: white;
+      color: #56a5eb;
+      border-radius: 1.5rem;
+      cursor: pointer;
+      transition: transform 150ms, box-shadow 150ms;
+    }
+  
+    .options button:hover {
+      box-shadow: 0 0.4rem 1.4rem rgba(86, 185, 235, 0.5);
+      transform: translateY(-0.1rem);
+    }
+  
+    .options button:disabled:hover {
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+  
+    #speak-btn, #replay-btn {
+      font-size: 1.8rem;
+      padding: 1rem 2rem;
+      width: 20rem;
+      margin: 1rem;
+      border: 0.1rem solid #56a5eb;
+      background: white;
+      color: #56a5eb;
+      border-radius: 1rem;
+      cursor: pointer;
+      transition: transform 150ms, box-shadow 150ms;
+    }
+  
+    #speak-btn:hover, #replay-btn:hover {
+      box-shadow: 0 0.4rem 1.4rem rgba(86, 185, 235, 0.5);
+      transform: translateY(-0.1rem);
+    }
+  
+    #result {
+      font-size: 2rem;
+      margin-top: 2rem;
+      color: #333;
+    }
+  
+    #score, #qnum, #total {
+      font-weight: bold;
+      color: #0074cc;
+    }
+  
+    .correct {
+      background-color: #c8f7c5;
+    }
+  
+    .wrong {
+      background-color: #f7c5c5;
+    }
+  </style>
+  
+</head>
+<body>
+  <div class="top-info">
+    <div class="score-left">Score: <span id="score">0</span></div>
+    <div class="question-right">Question <span id="qnum">1</span> of <span id="total">10</span></div>
+  </div>
+  <h1>Kids Learning Module</h1>
+  <div id="instruction">Click the correct answer or use your voice!</div>
+
+  <div class="question-container">
+    <img id="image" src="apple.jpg" alt="Object Image" />
+  </div>
+
+  <div class="options" id="options"></div>
+
+  <div>
+    <button id="speak-btn" onclick="startListening()">🎤 Speak Your Answer</button>
+    <button id="replay-btn" onclick="replayOptions()">🔁 Repeat Options</button>
+  </div>
+
+  <p id="result"></p>
+
+  <script>
+    let questions = [
+      { image: "apple.jpg", answer: "Apple", options: ["Apple", "Banana", "Orange"] },
+      { image: "dog.jpg", answer: "Dog", options: ["Cat", "Dog", "Elephant"] },
+      { image: "car.jpg", answer: "Car", options: ["Bike", "Car", "Bus"] },
+      { image: "sun.jpg", answer: "Sun", options: ["Moon", "Sun", "Star"] },
+      { image: "tree.jpg", answer: "Tree", options: ["Grass", "Tree", "Flower"] },
+      { image: "ball.jpg", answer: "Ball", options: ["Bat", "Ball", "Racket"] },
+      { image: "fish.jpg", answer: "Fish", options: ["Bird", "Fish", "Frog"] },
+      { image: "train.jpg", answer: "Train", options: ["Car", "Train", "Plane"] },
+      { image: "chair.jpg", answer: "Chair", options: ["Table", "Chair", "Bed"] },
+      { image: "grapes.jpg", answer: "Grapes", options: ["Apple", "Grapes", "Mango"] }
+    ];
+  
+    let currentQuestionIndex = 0;
+    let score = 0;
+  
+    function loadQuestion() {
+      let question = questions[currentQuestionIndex];
+      document.getElementById("image").src = question.image;
+      document.getElementById("options").innerHTML = "";
+      document.getElementById("result").textContent = "";
+      document.getElementById("qnum").textContent = currentQuestionIndex + 1;
+      document.getElementById("total").textContent = questions.length;
+  
+      question.options.forEach(option => {
+        let button = document.createElement("button");
+        button.textContent = option;
+        button.onclick = () => checkAnswer(option);
+        document.getElementById("options").appendChild(button);
+      });
+  
+      speakOptions(question.options);
+    }
+  
+    function speakOptions(options) {
+      let speech = new SpeechSynthesisUtterance("Choose from: " + options.join(", "));
+      speech.lang = "en-US";
+      window.speechSynthesis.speak(speech);
+    }
+  
+    function replayOptions() {
+      let question = questions[currentQuestionIndex];
+      speakOptions(question.options);
+    }
+  
+    function startListening() {
+      let recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = "en-US";
+      recognition.start();
+  
+      recognition.onresult = function(event) {
+        let spokenText = event.results[0][0].transcript;
+        document.getElementById("result").textContent = "You said: " + spokenText;
+        checkAnswer(spokenText);
+      };
+  
+      recognition.onerror = function(event) {
+        document.getElementById("result").textContent = "Sorry, couldn't understand. Try again!";
+      };
+    }
+  
+    function checkAnswer(selectedOption) {
+      let correctAnswer = questions[currentQuestionIndex].answer;
+      let feedback = "";
+  
+      if (selectedOption.trim().toLowerCase() === correctAnswer.trim().toLowerCase()) {
+        score++;
+        document.getElementById("score").textContent = score;
+        feedback = "Correct! Well done!";
+      } else {
+        feedback = "Wrong! The correct answer is " + correctAnswer + ".";
+      }
+  
+      let speech = new SpeechSynthesisUtterance(feedback);
+      speech.lang = "en-US";
+      speech.onend = () => nextQuestion();
+      window.speechSynthesis.speak(speech);
+      document.getElementById("result").textContent = feedback;
+    }
+  
+    function nextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex >= questions.length) {
+        endQuiz();
+      } else {
+        loadQuestion();
+      }
+    }
+  
+    function endQuiz() {
+      document.querySelector(".question-container").style.display = "none";
+      document.getElementById("options").style.display = "none";
+      document.getElementById("speak-btn").style.display = "none";
+      document.getElementById("replay-btn").style.display = "none";
+      document.getElementById("instruction").textContent = "Quiz Completed!";
+      document.getElementById("result").textContent = "Your final score is: " + score + " out of " + questions.length;
+  
+      let restartBtn = document.createElement("button");
+      restartBtn.textContent = "🔄 Restart Quiz";
+      restartBtn.style.fontSize = "2rem";
+      restartBtn.style.padding = "1rem 2rem";
+      restartBtn.style.marginTop = "2rem";
+      restartBtn.style.border = "0.1rem solid #56a5eb";
+      restartBtn.style.background = "white";
+      restartBtn.style.color = "#56a5eb";
+      restartBtn.style.borderRadius = "1rem";
+      restartBtn.style.cursor = "pointer";
+      restartBtn.onclick = () => location.reload();
+
+      let homeBtn = document.createElement("button");
+      homeBtn.textContent = "🏠 Go Home";
+      homeBtn.style.fontSize = "2rem";
+      homeBtn.style.padding = "1rem 2rem";
+      homeBtn.style.margin = "1rem";
+      homeBtn.style.border = "0.1rem solid #56a5eb";
+      homeBtn.style.background = "white";
+      homeBtn.style.color = "#56a5eb";
+      homeBtn.style.borderRadius = "1rem";
+      homeBtn.style.cursor = "pointer";
+      homeBtn.onclick = () => window.location.href = "KL.html"; 
+
+      document.body.appendChild(restartBtn);
+      document.body.appendChild(homeBtn);
+    }
+  
+    window.onload = loadQuestion;
+  </script>
+  
+</body>
+</html>
